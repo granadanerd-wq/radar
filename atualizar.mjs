@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { lerCVM, montar } from './lib/cvm.mjs';
 import { openZip, rows } from './lib/zip.mjs';
 import { metricas } from './lib/metricas.mjs';
+import { noticias } from './lib/noticias.mjs';
 import './site/estrategia.js';
 process.chdir(path.dirname(fileURLToPath(import.meta.url)));
 const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36' };
@@ -96,5 +97,10 @@ fs.writeFileSync('site/dados.js', 'window.DADOS=' + JSON.stringify({ gerado: hoj
 console.log(`Papéis negociados: ${negociadas.length} | ON: ${on.length} | com balanço válido: ${acoes.length} | aprovadas: ${hist[dia].length}`);
 console.log('Aprovadas:', hist[dia].join(', ')); if (avisos.length) console.log('Avisos:', avisos.join('; '));
 
-// 5. Conferência no Investidor10, no máximo uma vez por semana
+// 5. Notícias públicas do mercado; se falhar, mantém as últimas
+const NF = 'data/noticias.json';
+try { const n = await noticias(pega, acoes.filter(a => av(a).aprovada)); fs.writeFileSync(NF, JSON.stringify(n)); console.log(`Notícias: ${n.temas.length} assuntos, ${Object.values(n.suas).flat().length} das aprovadas, ${n.indices.length} índices, ${n.falhas} buscas falharam`); } catch (e) { console.log('Notícias: mantidas as últimas.', e.message); }
+if (fs.existsSync(NF)) fs.writeFileSync('site/noticias.js', 'window.NOTICIAS=' + fs.readFileSync(NF, 'utf8') + ';');
+
+// 6. Conferência no Investidor10, no máximo uma vez por semana
 if (!versoes.conferencia || hoje - new Date(versoes.conferencia) > 6.5 * 864e5) await import('./conferir.mjs').then(() => { versoes.conferencia = hoje.toISOString(); fs.writeFileSync(VS, JSON.stringify(versoes, null, 1)); }).catch(e => console.log('Conferência adiada:', e.message));

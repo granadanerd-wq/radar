@@ -1,7 +1,9 @@
 name: Atualizar o Radar
 on:
   schedule:
-    - cron: '30 22 * * 1-5' # 19h30 de Brasília, de segunda a sexta
+    # Horário de Brasília, de segunda a sexta: 8h30, 13h e 19h30
+    - cron: '30 11,22 * * 1-5'
+    - cron: '0 16 * * 1-5'
   workflow_dispatch:
   push:
     branches: [main]
