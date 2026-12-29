@@ -42,7 +42,7 @@ const TERMOS = {
 };
 function explicaTermo(b, t) { const [o, c] = TERMOS[t]; dica.className = 'aj'; dica.replaceChildren(h('strong', {}, t), h('b', {}, o), h('span', {}, c)); const pai = $('#ficha').open ? $('#ficha') : document.body; if (dica.parentNode !== pai) pai.append(dica); dica.hidden = false;
   const r = b.getBoundingClientRect(), L = dica.offsetWidth, A = dica.offsetHeight; dica.style.left = Math.max(12, Math.min(document.documentElement.clientWidth - L - 12, r.left + r.width / 2 - L / 2)) + 'px'; dica.style.top = (r.bottom + A + 16 < innerHeight ? r.bottom + 8 : Math.max(8, r.top - A - 8)) + 'px'; }
-function termo(t) { if (!TERMOS[t]) return t; const b = h('button', { type: 'button', class: 'int', 'aria-label': 'O que é ' + t, 'aria-describedby': 'dica' }, '?'), ver = () => explicaTermo(b, t);
+function termo(t) { if (!TERMOS[t]) return t; const b = h('button', { type: 'button', class: 'int', 'aria-label': 'O que é ' + t, 'aria-describedby': 'dica' }, icone('M12 2a10 10 0 100 20 10 10 0 000-20zM9.1 9a3 3 0 015.8 1c0 2-2.9 3-2.9 3M12 17h.01')), ver = () => explicaTermo(b, t);
   b.addEventListener('click', ver); b.addEventListener('blur', some); b.addEventListener('focus', () => { if (b.matches(':focus-visible')) ver(); });
   b.addEventListener('keydown', e => { if (e.key === 'Escape' && !dica.hidden) { e.preventDefault(); e.stopPropagation(); some(); } });
   const s = h('span', { class: 'termo' }, t, b); s.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') ver(); }); s.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') some(); }); return s; }
