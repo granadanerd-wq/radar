@@ -45,3 +45,9 @@ jobs:
           path: site
       - id: publicar
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+      # O GitHub às vezes não acha o pacote que acabou de guardar: espera e tenta mais uma vez
+      - if: steps.publicar.outcome == 'failure'
+        run: sleep 45
+      - if: steps.publicar.outcome == 'failure'
+        uses: actions/deploy-pages@v4
