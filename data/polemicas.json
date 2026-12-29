@@ -1,0 +1,57 @@
+{
+ "TGMA3": {
+  "grave": true,
+  "resumo": "Processo no Cade por suposto cartel",
+  "texto": "O Cade abriu em julho de 2024 um processo contra a Tegma por suposto cartel no transporte de veículos. A empresa nega e espera arquivamento. Não encontrei decisão final, por isso ela fica fora.",
+  "fonte": "Investidor10",
+  "url": "https://investidor10.com.br/noticias/tegma-tgma3-cade-instaura-processo-administrativo-contra-a-companhia-105730/"
+ },
+ "ITUB3": {
+  "grave": false,
+  "texto": "Em 2024, o Itaú acusou o ex-diretor financeiro de desvio em pareceres e foi à Justiça contra ele, que nega. O banco aparece como vítima, então não pesa na regra.",
+  "fonte": "Bloomberg Línea",
+  "url": "https://www.bloomberglinea.com.br/negocios/itau-acusa-ex-cfo-de-suposto-desvio-na-contratacao-de-pareceres-executivo-nega/?outputType=amp"
+ },
+ "B3SA3": {
+  "grave": false,
+  "texto": "Disputa bilionária com a Receita sobre o ágio da compra da Bovespa. Já ganhou e perdeu no Carf, e uma derrota final pesaria no lucro. É disputa tributária, não fraude.",
+  "fonte": "InfoMoney",
+  "url": "https://www.infomoney.com.br/?p=2426429"
+ },
+ "BBSE3": {
+  "grave": false,
+  "texto": "É controlada pelo Banco do Brasil, então tem risco político. A CVM pediu explicações sobre a área anticorrupção, e a empresa negou desmonte.",
+  "fonte": "Visno Invest",
+  "url": "https://visnoinvest.com.br/news/6832/bb-seguridade-nega-desmonte-de-setor-anticorrupcao-em-resposta-a-cvm"
+ },
+ "WEGE3": {
+  "grave": false,
+  "texto": "Nenhuma polêmica grave encontrada. A CVM pediu esclarecimento sobre a divulgação do plano de investimentos de 2026, e a empresa respondeu.",
+  "fonte": "Investidor10",
+  "url": "https://investidor10.com.br/noticias/weg-wege3-confirma-investimentos-de-r-3-56-bi-em-2026-veja-121711/"
+ },
+ "RADL3": {
+  "grave": false,
+  "texto": "Responde a processo da autoridade de proteção de dados (ANPD) pelo uso de dados sensíveis de clientes.",
+  "fonte": "Investidor10",
+  "url": "https://investidor10.com.br/amp/noticias/rd-saude-radl3-respondera-processo-sobre-uso-de-dados-sensiveis-de-clientes-110933/"
+ },
+ "POMO3": {
+  "grave": false,
+  "texto": "Não encontrei investigação nem processo grave em buscas de notícias.",
+  "fonte": "página da empresa no Investidor10",
+  "url": "https://investidor10.com.br/acoes/pomo4/"
+ },
+ "ABEV3": {
+  "grave": false,
+  "texto": "Tem disputas tributárias bilionárias no Carf. Uma entidade do setor também a acusou de fraude fiscal, e a empresa negou em resposta à CVM. Não encontrei condenação por fraude, por isso não foi cortada, mas merece atenção.",
+  "fonte": "EuQueroInvestir",
+  "url": "https://euqueroinvestir.com/acoes/ambev-abev3-noticia-fraude-cvm"
+ },
+ "CPFE3": {
+  "grave": false,
+  "texto": "Não encontrei investigação grave. As concessões de distribuição foram renovadas por 30 anos em 2026.",
+  "fonte": "Visno Invest",
+  "url": "https://visnoinvest.com.br/news/13139/cpfl-energia-cpfe3-conclui-renovacao-de-concessoes-por-30-anos"
+ }
+}

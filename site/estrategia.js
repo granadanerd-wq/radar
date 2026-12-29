@@ -1,0 +1,61 @@
+// Regras da estratégia. O mesmo arquivo é usado pelo atualizador (Node) e pelo site.
+(() => {
+  const PADRAO = { roe: 15, roic: 15, divida: 2.5, cagr: 5, queda: 20, tri: 5, liquidez: 1e6, estreia: 2020, aporte: 10, tolera: 60 };
+  const lim = (x, a, b) => Math.max(0, Math.min(1, (x - a) / (b - a)));
+  function avaliar(m, p = PADRAO) {
+    const R = [];
+    const add = (id, nome, valor, ok, na) => R.push({ id, nome, valor, ok: na ? true : !!ok, na: !!na, leve: ['cagr', 'queda', 'tri'].includes(id) });
+    add('estreia', `Na bolsa desde antes de ${p.estreia}`, m.estreia, m.estreia && +m.estreia.slice(0, 4) < p.estreia);
+    add('aporte', `Dinheiro novo de acionistas até ${p.aporte}% do patrimônio em 5 anos`, m.aportePct, m.aportePct !== null && m.aportePct <= p.aporte);
+    add('polemica', 'Sem recuperação judicial, processo na CVM ou escândalo grave', m.grave, !m.grave);
+    add('historico', 'Pelo menos 7 anos de balanços', m.nAnos, m.nAnos >= 7);
+    add('prejuizo', 'Nenhum prejuízo anual em 10 anos', m.prejuizos, m.prejuizos === 0);
+    add('cagr', `Lucro cresce ${p.cagr}% ao ano ou mais (5 anos)`, m.cagr, m.cagr !== null && m.cagr >= p.cagr);
+    add('queda', `Maior queda do lucro anual até ${p.queda}%`, m.queda, m.queda !== null && m.queda <= p.queda);
+    add('tri', `${p.tri} dos últimos 8 trimestres acima do ano anterior`, m.triAlta, m.triTotal === 8 && m.triAlta >= p.tri);
+    add('roe', `ROE acima de ${p.roe}%`, m.roe, m.roe !== null && m.roe > p.roe);
+    add('roic', `ROIC acima de ${p.roic}%`, m.roic, m.roic !== null && m.roic > p.roic, m.fin);
+    add('divida', `Dívida líquida/EBITDA abaixo de ${String(p.divida).replace('.', ',')}x`, m.dl, m.dl !== null && m.dl < p.divida, m.fin);
+    const at = m.atipicos.length;
+    add('recorrente', 'ROE e ROIC resistem sem trimestres fora do padrão', at, m.roeAj > p.roe && (m.fin || m.roicAj > p.roic), !at);
+    add('liquidez', 'Negociação diária mínima', m.liq, m.liq >= p.liquidez);
+    // Nota 0–100: lucro 40, rentabilidade 30, tradição 15, dívida 10, trimestres 5
+    const cons = 14 * (m.r2 || 0) + 13 * (1 - lim(m.queda ?? 100, 0, 40)) + 13 * lim(m.cagr ?? 0, 0, 25);
+    const roe = lim(m.roeAj ?? 0, 5, 35), roic = lim(m.roicAj ?? 0, 5, 35);
+    const rent = m.fin ? 30 * roe : 15 * (roe + roic);
+    const casa = m.estreia ? lim((new Date(m.ref) - new Date(m.estreia)) / 3.156e10, 5, 20) : 0;
+    const trad = 5 * casa + 5 * (m.sobeDe ? m.sobe / m.sobeDe : 0) + 5 * lim(Math.log10(m.valor || 1), 9, 11);
+    const div = m.fin ? null : 10 * (1 - lim(m.dl ?? 9, 0, 3.5));
+    const tri = 5 * (m.triAlta || 0) / 8;
+    let nota = cons + rent + trad + tri + (div ?? 0);
+    if (m.fin) nota = nota / 90 * 100; // banco e seguradora não têm critério de dívida
+    const falhas = R.filter(r => !r.ok);
+    // Nota alta compensa UMA falha nos limites de crescimento, queda ou trimestres; as demais regras são obrigatórias
+    const ressalva = falhas.length === 1 && falhas[0].leve && nota >= p.tolera;
+    return { regras: R, falhas, ressalva, aprovada: !falhas.length || ressalva, nota, partes: { lucro: [cons, 40], rentabilidade: [rent, 30], tradicao: [trad, 15], divida: [div, 10], trimestres: [tri, 5] } };
+  }
+  // Correlação dos retornos semanais dos últimos 2 anos
+  function correlacao(a, b) {
+    if (!a.px || !b.px) return null;
+    const B = new Map(b.px), c = a.px.slice(-105).filter(p => B.has(p[0])).map(p => [p[1], B.get(p[0])]);
+    if (c.length < 40) return null;
+    const r = c.slice(1).map((p, i) => [Math.log(p[0] / c[i][0]), Math.log(p[1] / c[i][1])]), n = r.length;
+    const mx = r.reduce((s, x) => s + x[0], 0) / n, my = r.reduce((s, x) => s + x[1], 0) / n;
+    let xy = 0, xx = 0, yy = 0; for (const [x, y] of r) { xy += (x - mx) * (y - my); xx += (x - mx) ** 2; yy += (y - my) ** 2; }
+    return xy / Math.sqrt(xx * yy);
+  }
+  // Da maior nota para a menor: uma por setor e nenhuma com correlação alta com outra já escolhida
+  function carteira(lista, max = 15, corrMax = 0.8) {
+    const dentro = [], fora = [];
+    for (const a of lista) {
+      if (dentro.length >= max) { fora.push([a, 'limite de ' + max + ' ativos']); continue; }
+      const s = dentro.find(x => x.setor === a.setor);
+      if (s) { fora.push([a, 'mesmo setor de ' + s.t]); continue; }
+      const c = dentro.find(x => (correlacao(a, x) ?? 0) > corrMax);
+      if (c) { fora.push([a, 'anda junto com ' + c.t + ' (correlação ' + correlacao(a, c).toFixed(2).replace('.', ',') + ')']); continue; }
+      dentro.push(a);
+    }
+    return { dentro, fora };
+  }
+  globalThis.Estrategia = { PADRAO, avaliar, carteira, correlacao };
+})();
