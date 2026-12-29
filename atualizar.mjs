@@ -75,7 +75,7 @@ for (const x of on) {
   const sit = situacao[cnpj], ac = acusadas[simples(e.nome)];
   m.grave = /Recupera|Fal|Liquida|Paralisada/.test(sit || '') ? sit : ac ? `Acusada em processo da CVM (${ac.length})` : polemicas[tk]?.grave ? polemicas[tk].resumo : null;
   acoes.push({ t: tk, nome: b?.name || e.nome, cvm: e.nome, setor, preco: N(x[1]), pl: N(x[2]), pvp: N(x[3]), dy: N(x[5]), fund: { roe: N(x[17]), roic: N(x[16]), liq: N(x[18]) }, m,
-    anos: s.anos.slice(-10).map(a => [a.fim, a.lucro, a.receita ?? null]), tri: s.tri.slice(-20).map(q => [q.fim, q.lucro, q.receita ?? null]) });
+    anos: s.anos.slice(-10).map(a => [a.fim, a.lucro, a.receita ?? null, s.pago[a.fim] ?? null]), pago12: s.pago12, tri: s.tri.slice(-20).map(q => [q.fim, q.lucro, q.receita ?? null]) });
 }
 const av = a => globalThis.Estrategia.avaliar(a.m);
 acoes.sort((a, b) => av(b).nota - av(a).nota);
