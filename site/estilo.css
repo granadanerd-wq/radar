@@ -47,6 +47,7 @@ summary{cursor:pointer;color:var(--link);font-size:14px;padding:10px 0}details t
 .dois{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:12px 40px;margin:16px 0}.dois .gr{margin:0;min-width:0;max-width:640px}h4{font-size:15px;margin:0}.dois .sub{margin:0 0 6px}.largo{max-width:960px;margin:8px 0}
 .momento{background:var(--az-f);padding:14px 16px;border-radius:12px;margin:0 0 24px;max-width:none}
 .ia{border-left:3px solid var(--az);padding:2px 0 2px 16px;margin:16px 0;max-width:80ch}.ia p{margin:4px 0}.ia ul{margin:8px 0;padding-left:20px}.ia li{margin:4px 0}
+.pol{border-color:var(--eixo)}.pol h4{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .chama{display:flex;justify-content:space-between;align-items:center;gap:16px;text-decoration:none;color:var(--tx);border-color:var(--az);margin-top:24px}.chama strong{display:block;font-size:19px}.chama:hover{background:var(--az-f)}.ver{color:var(--link);font-weight:600;white-space:nowrap}
 /* Notícias */
 .jornal{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start;margin-top:40px}.jornal h2{margin-top:0}

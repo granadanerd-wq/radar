@@ -110,11 +110,13 @@ const conf = fs.existsSync('data/conferencia.json') ? JSON.parse(fs.readFileSync
 for (const a of acoes) { a.m.tag ??= conf[a.t]?.tag ?? null; const y = conf[a.t]?.estreia; if (y && a.m.estreia && a.m.estreia < '2020' && String(y) < a.m.estreia.slice(0, 4)) a.m.estreia = y + '-12-31'; }
 // Alerta de cada aprovada por dia, para mostrar o que mudou
 const ia = fs.existsSync('data/ia.json') ? JSON.parse(fs.readFileSync('data/ia.json')) : {};
+const fatores = JSON.parse(fs.readFileSync('data/fatores.json')); // Política, juros e agro: texto conferido em reportagens, com data
+{ const e = fatores.evento; e.reacao = Object.fromEntries(acoes.filter(a => a.px).map(a => { const p = Object.fromEntries(a.px); return [a.t, p[e.antes] && p[e.depois] ? (p[e.depois] / p[e.antes] - 1) * 100 : null]; }).filter(x => x[1] != null)); }
 const MF = 'data/momentos.json', moms = fs.existsSync(MF) ? JSON.parse(fs.readFileSync(MF)) : {};
 moms[dia] = Object.fromEntries(acoes.filter(a => av(a).aprovada).map(a => [a.t, globalThis.Estrategia.momento(a, true, ia)?.id]).filter(x => x[1]));
 for (const k of Object.keys(moms).sort().slice(0, -60)) delete moms[k]; fs.writeFileSync(MF, JSON.stringify(moms));
 const arred = (k, v) => typeof v === 'number' && !Number.isInteger(v) ? +v.toFixed(3) : v;
-fs.writeFileSync('site/dados.js', 'window.DADOS=' + JSON.stringify({ gerado: hoje.toISOString(), dia, papeis: negociadas.length, on: on.length, analisadas: acoes.length, semDados, avisos, hist, moms, ia, conf, polemicas, acoes }, arred) + ';');
+fs.writeFileSync('site/dados.js', 'window.DADOS=' + JSON.stringify({ gerado: hoje.toISOString(), dia, papeis: negociadas.length, on: on.length, analisadas: acoes.length, semDados, avisos, hist, moms, ia, fatores, conf, polemicas, acoes }, arred) + ';');
 console.log(`Papéis negociados: ${negociadas.length} | ON: ${on.length} | com balanço válido: ${acoes.length} | aprovadas: ${hist[dia].length}`);
 console.log('Aprovadas:', hist[dia].join(', ')); if (avisos.length) console.log('Avisos:', avisos.join('; '));
 
