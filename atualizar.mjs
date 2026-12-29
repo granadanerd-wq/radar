@@ -43,8 +43,8 @@ const html = new TextDecoder('latin1').decode(await (await pega('https://www.fun
 const F = [...html.matchAll(/<tr[^>]*>((?:(?!<\/tr>)[\s\S])*)<\/tr>/g)].map(m => [...m[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map(x => x[1].replace(/<[^>]*>/g, '').trim())).filter(x => x.length > 20);
 if (F.length < 300) throw new Error('Fundamentus mudou de formato: só ' + F.length + ' linhas');
 const brapi = Object.fromEntries((await (await pega('https://brapi.dev/api/quote/list?type=stock&limit=2000')).json()).stocks.map(s => [s.stock, s]));
-const mapa = {}, estreia = {}, situacao = {};
-for (const y of [ano - 1, ano]) { const p = `${ZIP}/fca_cia_aberta_${y}.zip`; if (fs.existsSync(p)) for (const r of rows(openZip(p).text(`fca_cia_aberta_valor_mobiliario_${y}.csv`))) for (const t of (r.Codigo_Negociacao || '').toUpperCase().match(/[A-Z][A-Z0-9]{3}\d{1,2}/g) || []) mapa[t.slice(0, 4)] = r.CNPJ_Companhia; }
+const mapa = {}, estreia = {}, situacao = {}, segmento = {};
+for (const y of [ano - 1, ano]) { const p = `${ZIP}/fca_cia_aberta_${y}.zip`; if (fs.existsSync(p)) for (const r of rows(openZip(p).text(`fca_cia_aberta_valor_mobiliario_${y}.csv`))) for (const t of (r.Codigo_Negociacao || '').toUpperCase().match(/[A-Z][A-Z0-9]{3}\d{1,2}/g) || []) { mapa[t.slice(0, 4)] = r.CNPJ_Companhia; if (r.Mercado === 'Bolsa' && r.Segmento) segmento[r.CNPJ_Companhia] = r.Segmento.replace(' de Governança Corporativa', ''); } }
 // Estreia na bolsa (data mais antiga informada à CVM) e situação da empresa
 for (const y of [ano - 1, ano]) { const p = `${ZIP}/fca_cia_aberta_${y}.zip`; if (!fs.existsSync(p)) continue; const z = openZip(p);
   for (const r of rows(z.text(`fca_cia_aberta_valor_mobiliario_${y}.csv`))) if (r.Mercado === 'Bolsa' && /A..es|Units/.test(r.Valor_Mobiliario)) for (const d of [r.Data_Inicio_Negociacao, r.Data_Inicio_Listagem]) if (/^(19|20)\d\d-/.test(d) && (!estreia[r.CNPJ_Companhia] || d < estreia[r.CNPJ_Companhia])) estreia[r.CNPJ_Companhia] = d;
@@ -69,7 +69,9 @@ for (const x of on) {
   const m = metricas(s, fin);
   if (!m || (hoje - new Date(m.ref)) / 864e5 > 300) { semDados.push(tk); continue; }
   m.liq = N(x[18]); const cnpj = mapa[tk.slice(0, 4)];
-  m.estreia = estreia[cnpj] || null; m.valor = b?.stock === tk && b.market_cap || (N(x[2]) > 0 ? N(x[2]) * m.lucro12 : null);
+  m.estreia = estreia[cnpj] || null; m.seg = segmento[cnpj] || null;
+  // 100% garantido pelo regulamento da B3; nos demais segmentos, vale o informado pelo Investidor10
+  m.tag = /^(Novo Mercado|Nível 2)/.test(m.seg || '') ? 100 : null; m.valor = b?.stock === tk && b.market_cap || (N(x[2]) > 0 ? N(x[2]) * m.lucro12 : null);
   const sit = situacao[cnpj], ac = acusadas[simples(e.nome)];
   m.grave = /Recupera|Fal|Liquida|Paralisada/.test(sit || '') ? sit : ac ? `Acusada em processo da CVM (${ac.length})` : polemicas[tk]?.grave ? polemicas[tk].resumo : null;
   acoes.push({ t: tk, nome: b?.name || e.nome, cvm: e.nome, setor, preco: N(x[1]), pl: N(x[2]), pvp: N(x[3]), dy: N(x[5]), fund: { roe: N(x[17]), roic: N(x[16]), liq: N(x[18]) }, m,
@@ -91,7 +93,7 @@ const hist = fs.existsSync(H) ? JSON.parse(fs.readFileSync(H)) : {};
 hist[dia] = acoes.filter(a => av(a).aprovada).map(a => a.t); fs.writeFileSync(H, JSON.stringify(hist));
 const conf = fs.existsSync('data/conferencia.json') ? JSON.parse(fs.readFileSync('data/conferencia.json')) : {};
 // A data da CVM pode ser a do Novo Mercado: usa a estreia mais antiga do Investidor10, mas só em quem já passava no corte de 2020
-for (const a of acoes) { const y = conf[a.t]?.estreia; if (y && a.m.estreia && a.m.estreia < '2020' && String(y) < a.m.estreia.slice(0, 4)) a.m.estreia = y + '-12-31'; }
+for (const a of acoes) { a.m.tag ??= conf[a.t]?.tag ?? null; const y = conf[a.t]?.estreia; if (y && a.m.estreia && a.m.estreia < '2020' && String(y) < a.m.estreia.slice(0, 4)) a.m.estreia = y + '-12-31'; }
 const arred = (k, v) => typeof v === 'number' && !Number.isInteger(v) ? +v.toFixed(3) : v;
 fs.writeFileSync('site/dados.js', 'window.DADOS=' + JSON.stringify({ gerado: hoje.toISOString(), dia, papeis: negociadas.length, on: on.length, analisadas: acoes.length, semDados, avisos, hist, conf, polemicas, acoes }, arred) + ';');
 console.log(`Papéis negociados: ${negociadas.length} | ON: ${on.length} | com balanço válido: ${acoes.length} | aprovadas: ${hist[dia].length}`);

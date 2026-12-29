@@ -19,7 +19,7 @@
     const at = m.atipicos.length;
     add('recorrente', 'ROE e ROIC resistem sem trimestres fora do padrão', at, m.roeAj > p.roe && (m.fin || m.roicAj > p.roic), !at);
     add('liquidez', 'Negociação diária mínima', m.liq, m.liq >= p.liquidez);
-    // Nota 0–100: lucro 40, rentabilidade 30, tradição 15, dívida 10, trimestres 5
+    // Pontos: lucro 40, rentabilidade 30, tradição 15, dívida 10, trimestres 5 e governança 5; a soma é convertida para 0–100
     const cons = 14 * (m.r2 || 0) + 13 * (1 - lim(m.queda ?? 100, 0, 40)) + 13 * lim(m.cagr ?? 0, 0, 25);
     const roe = lim(m.roeAj ?? 0, 5, 35), roic = lim(m.roicAj ?? 0, 5, 35);
     const rent = m.fin ? 30 * roe : 15 * (roe + roic);
@@ -27,12 +27,14 @@
     const trad = 5 * casa + 5 * (m.sobeDe ? m.sobe / m.sobeDe : 0) + 5 * lim(Math.log10(m.valor || 1), 9, 11);
     const div = m.fin ? null : 10 * (1 - lim(m.dl ?? 9, 0, 3.5));
     const tri = 5 * (m.triAlta || 0) / 8;
-    let nota = cons + rent + trad + tri + (div ?? 0);
-    if (m.fin) nota = nota / 90 * 100; // banco e seguradora não têm critério de dívida
+    // Governança é preferência: muda a ordem, mas nunca elimina
+    const gov = (m.tag >= 100 ? 3 : 0) + (/^Novo Mercado/.test(m.seg || '') ? 2 : /^Nível 2/.test(m.seg || '') ? 1 : 0);
+    const soma = cons + rent + trad + tri + (div ?? 0), max = m.fin ? 90 : 100; // banco e seguradora não têm critério de dívida
+    const base = soma / max * 100, nota = (soma + gov) / (max + 5) * 100;
     const falhas = R.filter(r => !r.ok);
     // Nota alta compensa UMA falha nos limites de crescimento, queda ou trimestres; as demais regras são obrigatórias
-    const ressalva = falhas.length === 1 && falhas[0].leve && nota >= p.tolera;
-    return { regras: R, falhas, ressalva, aprovada: !falhas.length || ressalva, nota, partes: { lucro: [cons, 40], rentabilidade: [rent, 30], tradicao: [trad, 15], divida: [div, 10], trimestres: [tri, 5] } };
+    const ressalva = falhas.length === 1 && falhas[0].leve && base >= p.tolera; // sem governança, para ela não excluir ninguém
+    return { regras: R, falhas, ressalva, aprovada: !falhas.length || ressalva, nota, partes: { lucro: [cons, 40], rentabilidade: [rent, 30], tradicao: [trad, 15], divida: [div, 10], trimestres: [tri, 5], governanca: [gov, 5] } };
   }
   // Correlação dos retornos semanais dos últimos 2 anos
   function correlacao(a, b) {

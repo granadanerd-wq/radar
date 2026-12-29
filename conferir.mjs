@@ -13,10 +13,10 @@ await Promise.all([1, 2, 3].map(async () => { for (let a; (a = fila.shift());) t
   const pag = await g(`https://investidor10.com.br/acoes/${a.t.toLowerCase()}/`), id = pag.match(/historico-indicadores\/(\d+)/)[1];
   const j = JSON.parse(await g(`https://investidor10.com.br/api/historico-indicadores/${id}/10`));
   const at = n => { const k = Object.keys(j).find(k => k.replace(/\s/g, '').toLowerCase() === n); const v = k && j[k].find(x => x.year === 'Atual')?.value; return v === undefined || v === null || v === '' ? null : +v; };
-  conf[a.t] = { estreia: +(pag.replace(/<[^>]*>/g, ' ').match(/Ano de estreia[^:]*:?\s*(\d{4})/i)?.[1]) || null, roe: at('roe'), roic: at('roic'), dl: at('dívidalíquida/ebitda') ?? at('dividaliquida/ebitda') };
+  conf[a.t] = { estreia: +(pag.replace(/<[^>]*>/g, ' ').match(/Ano de estreia[^:]*:?\s*(\d{4})/i)?.[1]) || null, roe: at('roe'), roic: at('roic'), dl: at('dívidalíquida/ebitda') ?? at('dividaliquida/ebitda'), tag: +(pag.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').match(/Tag Along[^\d%]{0,40}(\d{2,3})(?:,\d+)?\s*%/)?.[1]) || null };
 } catch (e) { console.log(a.t, 'sem conferência:', e.message); } }));
 if (Object.keys(conf).length) {
   fs.writeFileSync('data/conferencia.json', JSON.stringify(conf));
-  window.DADOS.conf = conf; fs.writeFileSync('site/dados.js', 'window.DADOS=' + JSON.stringify(window.DADOS) + ';');
+  window.DADOS.conf = conf; for (const a of window.DADOS.acoes) if (conf[a.t]?.tag) a.m.tag = conf[a.t].tag; fs.writeFileSync('site/dados.js', 'window.DADOS=' + JSON.stringify(window.DADOS) + ';');
 }
 if (process.argv.includes('-v')) for (const a of alvo) { const c = conf[a.t] || {}, f = x => x == null ? '-' : (+x).toFixed(1); console.log(`${a.t.padEnd(6)} ROE ${f(a.m.roe)}/${f(c.roe)}  ROIC ${f(a.m.roic)}/${f(c.roic)}  DL ${f(a.m.dl)}/${f(c.dl)} | tri: ${a.tri.slice(-13).map(q => Math.round(q[1] / 1e6))}`); }

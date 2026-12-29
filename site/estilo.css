@@ -20,7 +20,7 @@ main{padding-top:40px;padding-bottom:64px;min-height:70vh}h1{font-size:clamp(28p
 h2{font-size:22px;line-height:1.25;letter-spacing:-.01em;margin:48px 0 4px}h3{font-size:17px;line-height:1.3;margin:0 0 6px}p{margin:0 0 12px;max-width:70ch}.sub{color:var(--tx2)}.peq{font-size:14px}
 .aviso{background:var(--av-f);color:var(--av-t);padding:14px 16px;border-radius:12px;margin:0 0 24px;max-width:none}
 .ok{color:var(--bom-t)}.no{color:var(--ruim-t)}
-.chip{display:inline-flex;align-items:center;padding:2px 9px;border-radius:99px;background:var(--av-f);color:var(--av-t);font-size:13px;font-weight:500;line-height:1.5;white-space:nowrap}.chip.az{background:var(--az-f);color:var(--link)}
+.chip{display:inline-flex;align-items:center;padding:2px 9px;border-radius:99px;background:var(--av-f);color:var(--av-t);font-size:13px;font-weight:500;line-height:1.5;white-space:nowrap}.chip.neutro{background:var(--sup2);color:var(--tx2);box-shadow:inset 0 0 0 1px var(--lin)}.nm~.chip{margin:2px 4px 0 0}.chip.az{background:var(--az-f);color:var(--link)}
 /* Resumo */
 .resumo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:24px 0 0}
 .resumo>div,.cartao{background:var(--sup);border:1px solid var(--lin);border-radius:14px;box-shadow:var(--som)}.resumo>div{padding:16px 18px}
