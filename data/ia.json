@@ -1,0 +1,13 @@
+{
+ "PSSA3": {
+  "ref": "2026-09-30", "em": "2026-12-29", "v": "reprova",
+  "resumo": "No gráfico, o lucro sobe. Mas o balanço mais recente mostra que o lucro do próprio negócio caiu, e a empresa piorou as projeções. A queda do preço tem motivo.",
+  "pontos": [
+   "O lucro de R$ 839 milhões no 3º trimestre só subiu 0,9% porque incluiu cerca de R$ 135 milhões em crédito de imposto. Sem os efeitos que não se repetem, foram R$ 713 milhões, 14% a menos que um ano antes.",
+   "Os atrasos acima de 90 dias no Porto Bank subiram de 7,2% para 10,2% em um ano, e a empresa aumentou a previsão de perdas com crédito.",
+   "Na Porto Saúde, o lucro caiu cerca de um terço, porque os gastos com atendimento subiram.",
+   "O que faria mudar de ideia: o lucro recorrente voltar a crescer nos próximos balanços e os atrasos pararem de subir."
+  ],
+  "fontes": [["InfoMoney", "https://www.infomoney.com.br/mercados/porto-pssa3-lucro-sobe-mas-resultados-recorrentes-recuam-no-3o-tri-acao-cai-26/"], ["BrazilValley", "https://brazilvalley.com/artigo/porto-pssa3-ve-lucro-cair-14-com-calotes-e-eleva-provisoes"], ["Investir é Coçar e Começar", "https://investirecocaresocomecar.com.br/pssa3-lucro-3t26-credito-imposto/"]]
+ }
+}
