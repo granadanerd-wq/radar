@@ -22,9 +22,31 @@ calc();
 const mudou = () => Object.keys(S.PADRAO).some(k => P[k] !== S.PADRAO[k]);
 
 const dica = $('#dica');
-function mostra(e, val, rot) { dica.replaceChildren(h('strong', {}, val), rot); const pai = $('#ficha').open ? $('#ficha') : document.body; if (dica.parentNode !== pai) pai.append(dica); dica.hidden = false;
+function mostra(e, val, rot) { dica.className = ''; dica.replaceChildren(h('strong', {}, val), rot); const pai = $('#ficha').open ? $('#ficha') : document.body; if (dica.parentNode !== pai) pai.append(dica); dica.hidden = false;
   const r = e.target.getBoundingClientRect(), x = e.clientX || r.left + r.width / 2, y = e.clientY || r.top; dica.style.left = Math.max(8, Math.min(innerWidth - dica.offsetWidth - 8, x + 12)) + 'px'; dica.style.top = Math.max(8, y - dica.offsetHeight - 12) + 'px'; }
 const some = () => { dica.hidden = true; };
+// Explicação de cada termo: [o que é, como ler]
+const TERMOS = {
+  'Cotação': ['Preço de uma ação agora na bolsa.', 'Sozinho, não diz se está caro ou barato. Uma ação de R$ 10 pode ser mais cara que uma de R$ 100, dependendo do lucro da empresa.'],
+  'Valor de mercado': ['Quanto a empresa inteira vale na bolsa.', 'É o preço da ação vezes o número de ações. Empresas maiores costumam ser mais estáveis e fáceis de negociar.'],
+  'Lucro em 12 meses': ['O que sobrou para os acionistas nos últimos 4 trimestres, depois de custos, juros e impostos.', 'O mais importante na sua estratégia é ele crescer ano após ano, sem quebras.'],
+  'ROE': ['Quanto a empresa lucra sobre o dinheiro dos sócios.', 'ROE de 20% quer dizer R$ 20 de lucro por ano para cada R$ 100 de patrimônio. Em geral, quanto maior, melhor, mas muita dívida pode inflar o número. Sua regra pede acima de 15%.'],
+  'ROIC': ['Quanto a operação rende sobre todo o dinheiro investido nela, dos sócios e dos credores.', 'Mostra se o negócio é bom mesmo sem a ajuda da dívida. Em geral, quanto maior, melhor. Sua regra pede acima de 15%.'],
+  'Dívida líq./EBITDA': ['Quantos anos de geração de caixa da operação seriam precisos para pagar a dívida.', 'Quanto menor, mais folga. Negativo quer dizer que a empresa tem mais caixa do que dívida. Sua regra pede abaixo de 2,5x.'],
+  'Margem líquida': ['Quanto sobra de lucro em cada R$ 100 de vendas.', 'Margem de 15% são R$ 15 de lucro. Varia muito entre setores, então compare só empresas parecidas.'],
+  'P/L': ['Quanto o mercado paga por cada R$ 1 de lucro anual.', 'P/L de 10 quer dizer que o preço equivale a 10 anos do lucro atual. Menor costuma ser mais barato, mas pode indicar que o mercado espera queda no lucro.'],
+  'Dividendos': ['Quanto a empresa pagou aos acionistas em 12 meses, em relação ao preço da ação.', 'Com 5%, cada R$ 100 em ações renderam R$ 5. Na sua estratégia é um bônus, não o critério principal, e o valor pode mudar de um ano para o outro.'],
+  'Negociação por dia': ['Quanto dinheiro essa ação movimenta em média por dia na bolsa.', 'Quanto maior, mais fácil comprar e vender sem mexer no preço.'],
+  'Segmento na B3': ['O nível de regras que a empresa aceitou seguir na bolsa.', 'O Novo Mercado é o mais exigente: só ações ON e 100% de tag along, para proteger melhor o pequeno acionista.'],
+  'Tag along': ['Sua proteção se a empresa for vendida para um novo controlador.', 'Com 100%, você tem direito a vender suas ações pelo mesmo preço pago ao dono. Com 80%, recebe no mínimo 80% desse preço.'],
+};
+function explicaTermo(b, t) { const [o, c] = TERMOS[t]; dica.className = 'aj'; dica.replaceChildren(h('strong', {}, t), h('b', {}, o), h('span', {}, c)); const pai = $('#ficha').open ? $('#ficha') : document.body; if (dica.parentNode !== pai) pai.append(dica); dica.hidden = false;
+  const r = b.getBoundingClientRect(), L = dica.offsetWidth, A = dica.offsetHeight; dica.style.left = Math.max(12, Math.min(document.documentElement.clientWidth - L - 12, r.left + r.width / 2 - L / 2)) + 'px'; dica.style.top = (r.bottom + A + 16 < innerHeight ? r.bottom + 8 : Math.max(8, r.top - A - 8)) + 'px'; }
+function termo(t) { if (!TERMOS[t]) return t; const b = h('button', { type: 'button', class: 'int', 'aria-label': 'O que é ' + t, 'aria-describedby': 'dica' }, '?'), ver = () => explicaTermo(b, t);
+  b.addEventListener('click', ver); b.addEventListener('blur', some); b.addEventListener('focus', () => { if (b.matches(':focus-visible')) ver(); });
+  b.addEventListener('keydown', e => { if (e.key === 'Escape' && !dica.hidden) { e.preventDefault(); e.stopPropagation(); some(); } });
+  const s = h('span', { class: 'termo' }, t, b); s.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') ver(); }); s.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') some(); }); return s; }
+document.addEventListener('pointerdown', e => { if (!e.target.closest?.('.int')) some(); }); document.addEventListener('scroll', () => { if (dica.className === 'aj') some(); }, true);
 
 function tabelaNum(cab, linhas) { return h('details', {}, h('summary', {}, 'Ver números'), h('div', { class: 'cx' }, h('table', {}, h('tr', {}, cab.map(c => h('th', {}, c))), linhas.map(l => h('tr', {}, l.map(c => h('td', {}, c))))))); }
 function escala(mn, mx) { const am = (mx - mn) || 1, b = 10 ** Math.floor(Math.log10(am / 3)), st = [1, 2, 5, 10].map(k => k * b).find(k => am / k <= 4.5), o = []; for (let y = Math.floor(mn / st) * st; ; y += st) { o.push(y); if (y >= mx - st * 1e-9) break; } return o; }
@@ -97,7 +119,7 @@ function abrir(t) {
     n ? h('p', {}, n[0] + ' ', h('a', { href: n[2], target: '_blank', rel: 'noopener noreferrer' }, 'Fonte: ' + n[1]), h('span', { class: 'sub' }, `, consultada em ${NT.data}.`)) : null,
     pol ? h('p', {}, h('strong', {}, 'Polêmicas: '), pol.texto + ' ', h('a', { href: pol.url, target: '_blank', rel: 'noopener noreferrer' }, 'Fonte: ' + pol.fonte), '.') : h('p', { class: 'sub' }, 'Polêmicas: só a checagem automática foi feita (recuperação judicial e processos da CVM). Não pesquisei notícias desta empresa.'),
     NW?.suas?.[t]?.length ? h('details', { open: '' }, h('summary', {}, 'Notícias recentes'), manchetes(NW.suas[t])) : null,
-    h('dl', { class: 'nums' }, nums.map(x => h('div', {}, h('dt', {}, x[0]), h('dd', {}, x[1])))),
+    h('dl', { class: 'nums' }, nums.map(x => h('div', {}, h('dt', {}, termo(x[0])), h('dd', {}, x[1])))),
     h('div', { class: 'duas' }, barras('Lucro anual', 'Lucro dos acionistas da empresa', anos), barras('Lucro por trimestre', 'Últimos 4 anos', tri.map(q => [triN(q[0]), q[1], triN(q[0])]))),
     a.mo ? h('div', { class: 'momento' }, h('strong', {}, S.MOMENTO[a.mo.id] + '. '), ['oportunidade', 'pendente', 'barrada', 'lateral', 'caro'].includes(a.mo.id) ? leitura(a) : explica(a), a.mo.tombo ? ` Caiu ${pc(-a.mo.tombo[1], 0)} em uma única semana, a de ${dt(a.mo.tombo[0])}: procure o motivo.` : '', seloIA(a)) : null,
     grafLucro(a), a.px?.length > 10 ? linha(a) : null,
