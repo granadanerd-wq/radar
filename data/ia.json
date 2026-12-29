@@ -1,13 +1,32 @@
 {
  "PSSA3": {
-  "ref": "2026-09-30", "em": "2026-12-29", "v": "reprova",
-  "resumo": "No gráfico, o lucro sobe. Mas o balanço mais recente mostra que o lucro do próprio negócio caiu, e a empresa piorou as projeções. A queda do preço tem motivo.",
+  "ref": "2026-09-30",
+  "em": "2026-12-29",
+  "v": "reprova",
+  "resumo": "O lucro sobe no gráfico, mas com ajuda de um crédito de imposto que não se repete. O lucro do próprio negócio caiu no último balanço, e a empresa piorou as projeções do Porto Bank. A queda do preço tem motivo.",
   "pontos": [
-   "O lucro de R$ 839 milhões no 3º trimestre só subiu 0,9% porque incluiu cerca de R$ 135 milhões em crédito de imposto. Sem os efeitos que não se repetem, foram R$ 713 milhões, 14% a menos que um ano antes.",
-   "Os atrasos acima de 90 dias no Porto Bank subiram de 7,2% para 10,2% em um ano, e a empresa aumentou a previsão de perdas com crédito.",
-   "Na Porto Saúde, o lucro caiu cerca de um terço, porque os gastos com atendimento subiram.",
-   "O que faria mudar de ideia: o lucro recorrente voltar a crescer nos próximos balanços e os atrasos pararem de subir."
+   "O lucro do 3º trimestre foi de R$ 839 milhões, cerca de 1% maior que um ano antes. Sem os efeitos que não se repetem, como o crédito de imposto de R$ 135 milhões, foram R$ 713 milhões, 14% a menos, segundo a própria empresa.",
+   "No Porto Bank, os atrasos acima de 90 dias subiram de 7,2% para 10,2% em um ano, e as perdas com crédito cresceram 48%. A empresa elevou a previsão dessas perdas em 2026 para uma faixa de R$ 3,4 bilhões a R$ 3,8 bilhões.",
+   "Na Porto Saúde, o lucro caiu 34%, para R$ 84 milhões, porque os gastos com atendimento subiram. A empresa diz que boa parte desse aumento veio de situações fora do comum.",
+   "O que faria mudar de ideia: o lucro recorrente voltar a crescer nos próximos balanços e os atrasos do Porto Bank pararem de subir."
   ],
-  "fontes": [["InfoMoney", "https://www.infomoney.com.br/mercados/porto-pssa3-lucro-sobe-mas-resultados-recorrentes-recuam-no-3o-tri-acao-cai-26/"], ["BrazilValley", "https://brazilvalley.com/artigo/porto-pssa3-ve-lucro-cair-14-com-calotes-e-eleva-provisoes"], ["Investir é Coçar e Começar", "https://investirecocaresocomecar.com.br/pssa3-lucro-3t26-credito-imposto/"]]
+  "fontes": [
+   [
+    "CQCS (comunicado da Porto)",
+    "https://cqcs.com.br/noticia/porto-registra-lucro-liquido-recorrente-de-r-713-milhoes-no-terceiro-trimestre-de-2026/"
+   ],
+   [
+    "InfoMoney",
+    "https://www.infomoney.com.br/mercados/porto-pssa3-lucro-sobe-mas-resultados-recorrentes-recuam-no-3o-tri-acao-cai-26/"
+   ],
+   [
+    "BrazilValley",
+    "https://brazilvalley.com/artigo/porto-pssa3-ve-lucro-cair-14-com-calotes-e-eleva-provisoes"
+   ],
+   [
+    "Investir é Coçar e Começar",
+    "https://investirecocaresocomecar.com.br/pssa3-lucro-3t26-credito-imposto/"
+   ]
+  ]
  }
 }
