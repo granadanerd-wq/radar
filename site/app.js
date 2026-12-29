@@ -60,7 +60,8 @@ function barras(tit, sub, dados) { // dados: [rótulo, valor, rótulo completo]
     const p = v('path', { d: `M${cx - w / 2} ${z}V${e + s * q}Q${cx - w / 2} ${e} ${cx - w / 2 + q} ${e}H${cx + w / 2 - q}Q${cx + w / 2} ${e} ${cx + w / 2} ${e + s * q}V${z}Z`, class: 'barra' + (x < 0 ? ' neg' : ''), tabindex: 0, role: 'img', 'aria-label': `${full}: ${din(x)}` });
     p.addEventListener('pointermove', e => mostra(e, din(x), full)); p.addEventListener('focus', e => mostra(e, din(x), full)); p.addEventListener('pointerleave', some); p.addEventListener('blur', some); g.append(p);
     if ((dados.length - 1 - i) % pula === 0) g.append(v('text', { x: cx, y: H - 6, 'text-anchor': 'middle' }, r));
-    if (i === dados.length - 1) g.append(v('text', { x: Math.min(cx, W - 30), y: Math.min(y, z) - 6, 'text-anchor': 'middle', class: 'val' }, din(x).replace('R$ ', ''))); });
+    if (i === dados.length - 1) { // Fica acima da barra mais alta que o número alcança, e não só da última
+      const tx = din(x).replace('R$ ', ''), meia = tx.length * 3.8 + 4, xt = Math.min(cx, W - meia), topo = Math.min(...dados.map((d, k) => Math.abs(l + sl * k + sl / 2 - xt) < meia + w / 2 ? Math.min(Y(d[1]), z) : z)); g.append(v('text', { x: xt, y: topo - 9, 'text-anchor': 'middle', class: 'val', style: 'paint-order:stroke;stroke:var(--sup);stroke-width:4px' }, tx)); } });
   return h('section', { class: 'gr' }, h('h3', {}, tit), h('p', { class: 'sub' }, sub), g, tabelaNum(['Período', 'Valor'], dados.map(d => [d[2], din(d[1])])));
 }
 function linha(a) {
