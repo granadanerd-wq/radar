@@ -87,9 +87,18 @@ acoes.sort((a, b) => av(b).nota - av(a).nota);
 const alvo = acoes.filter(a => av(a).falhas.length <= 2 && a.m.liq >= 1e5);
 await emLotes(alvo, 5, async a => { try { const j = await (await pega(`https://query1.finance.yahoo.com/v8/finance/chart/${a.t}.SA?range=5y&interval=1wk`, 2)).json(), r = j.chart.result[0], c = r.indicators.quote[0].close; a.px = r.timestamp.map((t, i) => [new Date(t * 1000).toISOString().slice(0, 10), c[i] && +c[i].toFixed(2)]).filter(p => p[1]); } catch { avisos.push('Sem histórico de cotação para ' + a.t); } });
 
+// Cotação mensal de 10 anos, para comparar com o lucro anual na página Oportunidades. Cada ponto é o fechamento do mês
+await emLotes(alvo.filter(a => av(a).falhas.length <= 1), 5, async a => { try { const r = (await (await pega(`https://query1.finance.yahoo.com/v8/finance/chart/${a.t}.SA?range=10y&interval=1mo`, 2)).json()).chart.result[0], c = r.indicators.quote[0].close, m = {}; r.timestamp.forEach((t, i) => { if (!c[i]) return; const d = new Date(t * 1000 + 108e5), f = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)); m[(f > hoje ? hoje : f).toISOString().slice(0, 10)] = +c[i].toFixed(2); }); a.pxm = Object.entries(m); } catch { avisos.push('Sem cotação de 10 anos para ' + a.t); } });
+
+// Momento atual: preço, variação do dia e últimos 5 pregões a cada 15 minutos
+await emLotes(alvo.filter(a => av(a).falhas.length <= 1), 5, async a => { try { const r = (await (await pega(`https://query1.finance.yahoo.com/v8/finance/chart/${a.t}.SA?range=5d&interval=15m`, 2)).json()).chart.result[0], c = r.indicators.quote[0].close, s = r.timestamp.map((t, i) => [t, c[i]]).filter(x => x[1]), p = r.meta.regularMarketPrice, dh = t => new Date((t - 10800) * 1000).toISOString().slice(0, 10), q = r.meta.regularMarketTime, ant = s.filter(x => dh(x[0]) < dh(q)).at(-1)?.[1];
+  if (!p) return; a.vivo = { p, q: new Date(q * 1000).toISOString(), dia: ant ? (p / ant - 1) * 100 : null, sem: r.meta.chartPreviousClose ? (p / r.meta.chartPreviousClose - 1) * 100 : null, s: s.map(x => [x[0], +x[1].toFixed(2)]) }; a.preco = p; if (a.px?.length) a.px.at(-1)[1] = p; } catch { avisos.push('Sem cotação do momento para ' + a.t); } });
+
 // Cotações das demais ações com negociação mínima. São públicas e vão em um arquivo à parte, que o site não carrega
-const precos = {};
-await emLotes(acoes.filter(a => !a.px && a.m.liq >= 1e5), 5, async a => { try { const r = (await (await pega(`https://query1.finance.yahoo.com/v8/finance/chart/${a.t}.SA?range=5y&interval=1wk`, 1)).json()).chart.result[0], c = r.indicators.quote[0].close; precos[a.t] = r.timestamp.map((t, i) => [new Date(t * 1000).toISOString().slice(0, 10), c[i] && +c[i].toFixed(2)]).filter(p => p[1]); } catch {} });
+// Na atualização de hora em hora, reaproveita as que já estão no ar para não sobrecarregar a fonte
+let precos = {};
+if (process.env.RAPIDO === 'true') try { precos = await (await pega('https://granadanerd-wq.github.io/radar/precos.json', 1)).json(); } catch {}
+await emLotes(acoes.filter(a => !a.px && !precos[a.t] && a.m.liq >= 1e5), 5, async a => { try { const r = (await (await pega(`https://query1.finance.yahoo.com/v8/finance/chart/${a.t}.SA?range=5y&interval=1wk`, 1)).json()).chart.result[0], c = r.indicators.quote[0].close; precos[a.t] = r.timestamp.map((t, i) => [new Date(t * 1000).toISOString().slice(0, 10), c[i] && +c[i].toFixed(2)]).filter(p => p[1]); } catch {} });
 fs.writeFileSync('site/precos.json', JSON.stringify(precos));
 
 // 4. Histórico diário, para mostrar quem entrou e quem saiu
@@ -99,15 +108,23 @@ hist[dia] = acoes.filter(a => av(a).aprovada).map(a => a.t); fs.writeFileSync(H,
 const conf = fs.existsSync('data/conferencia.json') ? JSON.parse(fs.readFileSync('data/conferencia.json')) : {};
 // A data da CVM pode ser a do Novo Mercado: usa a estreia mais antiga do Investidor10, mas só em quem já passava no corte de 2020
 for (const a of acoes) { a.m.tag ??= conf[a.t]?.tag ?? null; const y = conf[a.t]?.estreia; if (y && a.m.estreia && a.m.estreia < '2020' && String(y) < a.m.estreia.slice(0, 4)) a.m.estreia = y + '-12-31'; }
+// Alerta de cada aprovada por dia, para mostrar o que mudou
+const MF = 'data/momentos.json', moms = fs.existsSync(MF) ? JSON.parse(fs.readFileSync(MF)) : {};
+moms[dia] = Object.fromEntries(acoes.filter(a => av(a).aprovada).map(a => [a.t, globalThis.Estrategia.momento(a, true)?.id]).filter(x => x[1]));
+for (const k of Object.keys(moms).sort().slice(0, -60)) delete moms[k]; fs.writeFileSync(MF, JSON.stringify(moms));
 const arred = (k, v) => typeof v === 'number' && !Number.isInteger(v) ? +v.toFixed(3) : v;
-fs.writeFileSync('site/dados.js', 'window.DADOS=' + JSON.stringify({ gerado: hoje.toISOString(), dia, papeis: negociadas.length, on: on.length, analisadas: acoes.length, semDados, avisos, hist, conf, polemicas, acoes }, arred) + ';');
+fs.writeFileSync('site/dados.js', 'window.DADOS=' + JSON.stringify({ gerado: hoje.toISOString(), dia, papeis: negociadas.length, on: on.length, analisadas: acoes.length, semDados, avisos, hist, moms, conf, polemicas, acoes }, arred) + ';');
 console.log(`Papéis negociados: ${negociadas.length} | ON: ${on.length} | com balanço válido: ${acoes.length} | aprovadas: ${hist[dia].length}`);
 console.log('Aprovadas:', hist[dia].join(', ')); if (avisos.length) console.log('Avisos:', avisos.join('; '));
 
 // 5. Notícias públicas do mercado; se falhar, mantém as últimas
 const NF = 'data/noticias.json';
-try { const n = await noticias(pega, acoes.filter(a => av(a).aprovada)); fs.writeFileSync(NF, JSON.stringify(n)); console.log(`Notícias: ${n.temas.length} assuntos, ${Object.values(n.suas).flat().length} das aprovadas, ${n.indices.length} índices, ${n.falhas} buscas falharam`); } catch (e) { console.log('Notícias: mantidas as últimas.', e.message); }
+try { const n = await noticias(pega, acoes.filter(a => av(a).aprovada)); // "porto seguro" em minúsculas é a expressão, não a empresa
+  if (n.suas.PSSA3) n.suas.PSSA3 = n.suas.PSSA3.filter(x => /PSSA3/.test(x.t) || !/porto seguro/.test(x.t)); fs.writeFileSync(NF, JSON.stringify(n)); console.log(`Notícias: ${n.temas.length} assuntos, ${Object.values(n.suas).flat().length} das aprovadas, ${n.indices.length} índices, ${n.falhas} buscas falharam`); } catch (e) { console.log('Notícias: mantidas as últimas.', e.message); }
 if (fs.existsSync(NF)) fs.writeFileSync('site/noticias.js', 'window.NOTICIAS=' + fs.readFileSync(NF, 'utf8') + ';');
 
 // 6. Conferência no Investidor10, no máximo uma vez por semana
 if (!versoes.conferencia || hoje - new Date(versoes.conferencia) > 6.5 * 864e5) await import('./conferir.mjs').then(() => { versoes.conferencia = hoje.toISOString(); fs.writeFileSync(VS, JSON.stringify(versoes, null, 1)); }).catch(e => console.log('Conferência adiada:', e.message));
+
+// Marca pequena que a página aberta consulta para saber se há dados novos
+fs.writeFileSync('site/versao.json', JSON.stringify({ gerado: hoje.toISOString() }));

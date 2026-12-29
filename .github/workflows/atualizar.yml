@@ -1,9 +1,9 @@
 name: Atualizar o Radar
 on:
   schedule:
-    # Horário de Brasília, de segunda a sexta: 8h30, 13h e 19h30
+    # Horário de Brasília, de segunda a sexta: 8h30, de hora em hora das 10h17 às 18h17, e 19h30
     - cron: '30 11,22 * * 1-5'
-    - cron: '0 16 * * 1-5'
+    - cron: '17 13-21 * * 1-5'
   workflow_dispatch:
   push:
     branches: [main]
@@ -28,7 +28,11 @@ jobs:
         with:
           node-version: 22
       - run: node atualizar.mjs
+        env:
+          RAPIDO: ${{ github.event.schedule == '17 13-21 * * 1-5' }}
       - name: Guardar o histórico
+        # As atualizações de hora em hora só publicam; o histórico é guardado nas demais
+        if: github.event.schedule != '17 13-21 * * 1-5'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

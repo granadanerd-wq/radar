@@ -69,6 +69,16 @@
     const id = queda <= -19.5 && tipico < 0 && cresc > 0 ? (aprovada ? 'oportunidade' : 'fora') : queda <= -9.5 && cresc > 0 ? 'observar' : queda <= -9.5 ? 'cuidado' : ano > Math.max(cresc, 0) + 30 ? 'esticado' : 'normal';
     return { id, queda, tipico, topo, ano, cresc, tombo: tombo[1] <= -15 ? tombo : null };
   }
+  // Vezes em que o preço caiu 20% ou mais, abaixo do típico do ano, com o último lucro anual já divulgado (a partir de abril) maior que o anterior
+  function alertas(a) {
+    const p = a.pxm, L = Object.fromEntries(a.anos.map(x => [+x[0].slice(0, 4), x[1]])), E = []; if (!p) return [];
+    for (let i = 11; i < p.length; i++) {
+      const [y, m] = p[i][0].split('-').map(Number), b = m >= 4 ? y - 1 : y - 2, v = p.slice(Math.max(0, i - 12), i + 1).map(x => x[1]), o = v.slice().sort((x, z) => x - z), h = p[i][1];
+      if (!(L[b - 1] > 0 && L[b] > L[b - 1] && h <= Math.max(...v) * .805 && h < o[o.length >> 1])) continue;
+      const u = E.at(-1); if (u && i - u.fim <= 3) u.fim = i; else E.push({ ini: i, fim: i });
+    }
+    return E.map(e => ({ de: p[e.ini][0], ate: p[e.fim][0], preco: p[e.ini][1], ano: p[e.ini + 12] ? (p[e.ini + 12][1] / p[e.ini][1] - 1) * 100 : null, agora: (p.at(-1)[1] / p[e.ini][1] - 1) * 100 }));
+  }
   const MOMENTO = { oportunidade: 'Possível oportunidade', fora: 'Caiu, mas não passa nas regras', observar: 'Em observação', cuidado: 'Preço e lucro em queda', esticado: 'Preço esticado', normal: 'Sem alerta' };
-  globalThis.Estrategia = { PADRAO, avaliar, carteira, correlacao, momento, MOMENTO };
+  globalThis.Estrategia = { PADRAO, avaliar, carteira, correlacao, momento, alertas, MOMENTO };
 })();

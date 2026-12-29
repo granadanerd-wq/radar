@@ -3,6 +3,7 @@ site/dados.js
 site/noticias.js
 .claude/
 site/precos.json
+site/versao.json
 # Dados pessoais nunca entram neste projeto
 *.xlsx
 *.xls
