@@ -59,5 +59,16 @@
     }
     return { dentro, fora };
   }
-  globalThis.Estrategia = { PADRAO, avaliar, carteira, correlacao };
+  // Momento do preço: não muda a nota nem quem é aprovado. Compara a queda da cotação com o rumo do lucro.
+  function momento(a, aprovada) {
+    if (!a.px || a.px.length < 45 || a.m.cresc12 == null) return null;
+    const p = a.px.slice(-53), hoje = p.at(-1)[1], topo = p.reduce((x, y) => y[1] > x[1] ? y : x), queda = (hoje / topo[1] - 1) * 100, ano = (hoje / p[0][1] - 1) * 100, cresc = a.m.cresc12;
+    // Preço típico: mediana de 12 meses. Evita chamar de oportunidade quem só devolveu um salto rápido
+    const v12 = p.map(x => x[1]).sort((x, y) => x - y), tipico = (hoje / v12[v12.length >> 1] - 1) * 100;
+    let tombo = null; for (let i = 1; i < p.length; i++) { const v = (p[i][1] / p[i - 1][1] - 1) * 100; if (!tombo || v < tombo[1]) tombo = [p[i][0], v]; }
+    const id = queda <= -19.5 && tipico < 0 && cresc > 0 ? (aprovada ? 'oportunidade' : 'fora') : queda <= -9.5 && cresc > 0 ? 'observar' : queda <= -9.5 ? 'cuidado' : ano > Math.max(cresc, 0) + 30 ? 'esticado' : 'normal';
+    return { id, queda, tipico, topo, ano, cresc, tombo: tombo[1] <= -15 ? tombo : null };
+  }
+  const MOMENTO = { oportunidade: 'Possível oportunidade', fora: 'Caiu, mas não passa nas regras', observar: 'Em observação', cuidado: 'Preço e lucro em queda', esticado: 'Preço esticado', normal: 'Sem alerta' };
+  globalThis.Estrategia = { PADRAO, avaliar, carteira, correlacao, momento, MOMENTO };
 })();

@@ -2,3 +2,9 @@ data/cvm/
 site/dados.js
 site/noticias.js
 .claude/
+site/precos.json
+# Dados pessoais nunca entram neste projeto
+*.xlsx
+*.xls
+*.csv
+*arteira*.html

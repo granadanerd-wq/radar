@@ -87,6 +87,11 @@ acoes.sort((a, b) => av(b).nota - av(a).nota);
 const alvo = acoes.filter(a => av(a).falhas.length <= 2 && a.m.liq >= 1e5);
 await emLotes(alvo, 5, async a => { try { const j = await (await pega(`https://query1.finance.yahoo.com/v8/finance/chart/${a.t}.SA?range=5y&interval=1wk`, 2)).json(), r = j.chart.result[0], c = r.indicators.quote[0].close; a.px = r.timestamp.map((t, i) => [new Date(t * 1000).toISOString().slice(0, 10), c[i] && +c[i].toFixed(2)]).filter(p => p[1]); } catch { avisos.push('Sem histórico de cotação para ' + a.t); } });
 
+// Cotações das demais ações com negociação mínima. São públicas e vão em um arquivo à parte, que o site não carrega
+const precos = {};
+await emLotes(acoes.filter(a => !a.px && a.m.liq >= 1e5), 5, async a => { try { const r = (await (await pega(`https://query1.finance.yahoo.com/v8/finance/chart/${a.t}.SA?range=5y&interval=1wk`, 1)).json()).chart.result[0], c = r.indicators.quote[0].close; precos[a.t] = r.timestamp.map((t, i) => [new Date(t * 1000).toISOString().slice(0, 10), c[i] && +c[i].toFixed(2)]).filter(p => p[1]); } catch {} });
+fs.writeFileSync('site/precos.json', JSON.stringify(precos));
+
 // 4. Histórico diário, para mostrar quem entrou e quem saiu
 const dia = new Date(hoje - hoje.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), H = 'data/historico.json';
 const hist = fs.existsSync(H) ? JSON.parse(fs.readFileSync(H)) : {};

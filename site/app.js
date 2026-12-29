@@ -17,7 +17,7 @@ const nome = a => { const n = a.nome.replace(/\s+S\.?[\/ ]?A\.?(\s.*)?$/i, '').t
 
 let P = { ...S.PADRAO }; try { P = { ...P, ...JSON.parse(localStorage.getItem('regras-mudadas') || '{}') }; } catch {}
 let L, ok, cart;
-function calc() { L = D.acoes.map(a => ({ ...a, av: S.avaliar(a.m, P) })).sort((a, b) => b.av.nota - a.av.nota); ok = L.filter(a => a.av.aprovada); cart = S.carteira(ok); }
+function calc() { L = D.acoes.map(a => ({ ...a, av: S.avaliar(a.m, P) })).sort((a, b) => b.av.nota - a.av.nota); ok = L.filter(a => a.av.aprovada); cart = S.carteira(ok); for (const a of L) a.mo = S.momento(a, a.av.aprovada); }
 calc();
 const mudou = () => Object.keys(S.PADRAO).some(k => P[k] !== S.PADRAO[k]);
 
@@ -57,6 +57,8 @@ function linha(a) {
 function mini(a) { const x = [...a.anos.map(y => y[1]), a.m.lucro12], W = 110, H = 30, mx = Math.max(0, ...x), mn = Math.min(0, ...x), Y = k => 1 + (mx - k) / ((mx - mn) || 1) * (H - 2), w = W / x.length, g = v('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'none', class: 'mini', role: 'img', 'aria-label': 'Lucro anual de ' + din(x[0]) + ' para ' + din(x.at(-1)) });
   x.forEach((k, i) => g.append(v('rect', { x: i * w + 1, width: Math.max(1, w - 2), y: Math.min(Y(k), Y(0)), height: Math.max(1, Math.abs(Y(k) - Y(0))), fill: k < 0 ? 'var(--ruim)' : 'var(--az)', rx: 1 }))); return g; }
 
+const explica = a => { const m = a.mo; return `A cotação está ${pc(-m.queda, 0)} abaixo do topo de 12 meses, e o lucro ${m.cresc > 0 ? 'subiu' : 'caiu'} ${pc(Math.abs(m.cresc), 0)} no mesmo prazo.`; };
+const grafLucro = a => { const g = comparativo(a, mostra, some); return g ? h('section', { class: 'gr' }, h('h3', {}, 'Lucro e cotação'), h('p', { class: 'sub' }, 'Lucro de 12 meses e preço, os dois partindo de 100.'), g) : null; };
 const HIST = ['estreia', 'aporte', 'polemica', 'prejuizo'];
 const unid = { estreia: x => x ? x.slice(0, 4) : 'sem data', aporte: pc, polemica: x => x || 'nada grave',  roe: pc, roic: pc, cagr: pc, queda: pc, divida: xs, liquidez: din, historico: x => nf(x, 0) + ' anos', prejuizo: x => nf(x, 0), tri: x => nf(x, 0) + ' de 8', recorrente: x => x ? nf(x, 0) + ' fora do padrão' : 'nenhum' };
 const valor = r => r.na && r.id !== 'recorrente' ? 'não se aplica' : unid[r.id](r.valor);
@@ -65,7 +67,7 @@ const motivo = a => motivos(a).join('; ');
 // Na tabela, só os dois primeiros motivos; a ficha mostra todas as regras
 const resumoMotivos = a => { const m = motivos(a); return [...m.slice(0, 2).map(x => h('div', {}, x)), m.length > 2 ? h('div', { class: 'sub' }, `e mais ${m.length - 2}, veja na ficha`) : null]; };
 const nota = a => h('span', { class: 'nota' }, h('i', { 'aria-hidden': 'true' }, h('b', { style: `width:${a.av.nota}%` })), nf(a.av.nota));
-const COL = [['Ação', a => a.t, a => [h('button', { class: 'tk', 'aria-haspopup': 'dialog' }, a.t), h('span', { class: 'nm' }, nome(a)), a.av.ressalva ? h('span', { class: 'chip' }, 'Com ressalva') : '', a.m.tag && a.m.tag < 100 ? h('span', { class: 'chip neutro' }, `Tag along ${a.m.tag}%`) : ''].filter(Boolean)], ['Setor', a => a.setor, a => a.setor, 'e st'], ['Nota', a => a.av.nota, nota], ['Lucro anual', a => a.m.lucro12, mini], ['Lucro ao ano, 5 anos', a => a.m.cagr, a => pc(a.m.cagr), null, 'Alta por ano'],
+const COL = [['Ação', a => a.t, a => [h('button', { class: 'tk', 'aria-haspopup': 'dialog' }, a.t), h('span', { class: 'nm' }, nome(a)), a.av.ressalva ? h('span', { class: 'chip' }, 'Com ressalva') : '', a.m.tag && a.m.tag < 100 ? h('span', { class: 'chip neutro' }, `Tag along ${a.m.tag}%`) : '', a.mo?.id === 'oportunidade' ? h('span', { class: 'chip az' }, 'Possível oportunidade') : ''].filter(Boolean)], ['Setor', a => a.setor, a => a.setor, 'e st'], ['Nota', a => a.av.nota, nota], ['Lucro anual', a => a.m.lucro12, mini], ['Lucro ao ano, 5 anos', a => a.m.cagr, a => pc(a.m.cagr), null, 'Alta por ano'],
   ['ROE', a => a.m.roe, a => pc(a.m.roe)], ['ROIC', a => a.m.roic, a => a.m.fin ? '–' : pc(a.m.roic)], ['Dív. líq./EBITDA', a => a.m.dl, a => a.m.fin ? '–' : xs(a.m.dl)], ['Na bolsa desde', a => a.m.estreia, a => (a.m.estreia || '–').slice(0, 4)]];
 const FALTA = ['O que falta', a => a.av.falhas.length, a => a.av.aprovada ? [h('span', { class: 'ok' }, a.av.ressalva ? '✓ Passa com ressalva. ' : '✓ Passa em tudo'), a.av.ressalva ? motivo(a) : ''] : resumoMotivos(a), 'e q'];
 function tabela(lista, cols, ord) {
@@ -96,7 +98,8 @@ function abrir(t) {
     NW?.suas?.[t]?.length ? h('details', { open: '' }, h('summary', {}, 'Notícias recentes'), manchetes(NW.suas[t])) : null,
     h('dl', { class: 'nums' }, nums.map(x => h('div', {}, h('dt', {}, x[0]), h('dd', {}, x[1])))),
     h('div', { class: 'duas' }, barras('Lucro anual', 'Lucro dos acionistas da empresa', anos), barras('Lucro por trimestre', 'Últimos 4 anos', tri.map(q => [triN(q[0]), q[1], triN(q[0])]))),
-    a.px?.length > 10 ? linha(a) : null,
+    a.mo ? h('div', { class: 'momento' }, h('strong', {}, S.MOMENTO[a.mo.id] + '. '), explica(a), a.mo.tombo ? ` Caiu ${pc(-a.mo.tombo[1], 0)} em uma única semana, a de ${dt(a.mo.tombo[0])}: procure o motivo.` : '') : null,
+    grafLucro(a), a.px?.length > 10 ? linha(a) : null,
     h('div', { class: 'duas' }, h('section', {}, h('h3', {}, 'Suas regras'), h('ul', { class: 'regras' }, a.av.regras.map(r => h('li', {}, h('span', { class: r.ok ? 'ok' : 'no', 'aria-label': r.ok ? 'Passa' : 'Não passa' }, r.na ? '–' : r.ok ? '✓' : '✕'), r.nome, h('b', {}, valor(r)))))),
       h('section', {}, h('h3', {}, 'De onde vem a nota'), h('ul', { class: 'regras' }, Object.entries(a.av.partes).map(([k, [x, mx]]) => h('li', {}, h('span', {}, '•'), { lucro: 'Lucro consistente e crescente', rentabilidade: 'ROE e ROIC', tradicao: 'Tradição e tamanho', divida: 'Dívida baixa', trimestres: 'Trimestres em alta', governanca: 'Governança e tag along' }[k], h('b', {}, x == null ? 'não se aplica' : `${nf(x)} de ${mx}`)))), h('p', { class: 'sub' }, `A soma, de até ${m.fin ? 95 : 105} pontos, é convertida para a escala de 100.${m.fin ? ' Bancos e seguradoras não têm o critério de dívida.' : ''}`), h('h3', { style: 'margin-top:24px' }, 'Conferência entre fontes'), h('div', { class: 'cx' }, h('table', {}, h('tr', {}, ['', 'Radar (CVM)', 'Fundamentus', 'Investidor10'].map(x => h('th', {}, x))), conf.map(l => h('tr', {}, l.map(x => h('td', {}, x)))))), h('p', { class: 'sub' }, 'O ROIC varia porque cada site calcula de um jeito. A conta do Radar segue a que a WEG divulga.')))].filter(Boolean));
   d.showModal(); d.scrollTop = 0; document.body.style.overflow = 'hidden';
@@ -110,6 +113,15 @@ const manchetes = l => h('ul', { class: 'outras' }, l.map(n => h('li', {}, fora(
 const papel = t => { const a = L.find(x => x.t === t) || L.find(x => x.t.slice(0, 4) === t.slice(0, 4)); return a ? h('button', { class: 'tk', 'aria-haspopup': 'dialog', 'aria-label': 'Abrir ficha de ' + a.t, onclick: () => abrir(a.t) }, a.t) : null; };
 const quando = q => new Date(q).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(',', ' às');
 
+function oportunidades() {
+  const op = ok.filter(a => a.mo?.id === 'oportunidade').sort((a, b) => a.mo.tipico - b.mo.tipico), obs = ok.filter(a => a.mo?.id === 'observar'), cui = ok.filter(a => a.mo?.id === 'cuidado');
+  const lista = l => l.flatMap((a, i) => [i ? ', ' : '', papel(a.t), ` (${pc(a.mo.queda, 0)}, lucro ${a.mo.cresc > 0 ? '+' : ''}${pc(a.mo.cresc, 0)})`]);
+  return [h('h2', {}, 'Possíveis oportunidades'), h('p', { class: 'sub' }, 'Ações aprovadas que caíram cerca de 20% ou mais desde o topo de 12 meses e estão abaixo do preço típico do ano, com o lucro subindo. As mais descontadas vêm primeiro.'),
+    op.length ? h('div', { class: 'ops' }, op.map(a => h('article', { class: 'cartao' }, h('div', { class: 'opt' }, h('div', {}, papel(a.t), h('span', { class: 'nm' }, nome(a))), h('dl', {}, h('div', {}, h('dt', {}, 'Desde o topo'), h('dd', { class: 'no' }, '▼ ' + pc(-a.mo.queda, 0))), h('div', {}, h('dt', {}, 'Lucro em 1 ano'), h('dd', { class: 'ok' }, '▲ ' + pc(a.mo.cresc, 0))))), h('p', { class: 'sub peq' }, `${pc(-a.mo.tipico, 0)} abaixo do preço típico dos últimos 12 meses.`), comparativo(a, mostra, some, 1) && h('div', { class: 'gr' }, comparativo(a, mostra, some, 1)), a.mo.tombo ? h('p', { class: 'sub peq' }, `Caiu ${pc(-a.mo.tombo[1], 0)} na semana de ${dt(a.mo.tombo[0])}. Procure o motivo antes de decidir.`) : null))) : h('p', { class: 'cartao' }, 'Nenhuma ação aprovada está nessa situação hoje.'),
+    h('p', { class: 'sub peq' }, 'Azul é o lucro de 12 meses e cinza é a cotação, os dois partindo de 100.'),
+    obs.length ? h('p', {}, h('strong', {}, 'Em observação, queda menor com lucro subindo: '), lista(obs), '.') : null, cui.length ? h('p', {}, h('strong', {}, 'Cuidado, preço e lucro em queda: '), lista(cui), '.') : null,
+    h('details', { class: 'cartao abre' }, h('summary', {}, 'O que esse alerta acertou no passado'), h('p', {}, 'Testei a mesma regra em 151 ações, com alertas de outubro de 2023 a dezembro de 2025. Um ano depois do alerta, 59% tinham subido, contra 48% de todas as ações em qualquer data e 43% das que caíram com o lucro também em queda.'), h('p', {}, 'Ou seja, ajuda, mas erra em cerca de 4 de cada 10 vezes. O período é curto, e o teste não inclui empresas que saíram da bolsa nem dividendos. Use como ponto de partida para estudar, não como ordem de compra. O alerta não muda a nota.'))];
+}
 const T = {
   noticias() {
     if (!NW) return [h('h1', {}, 'Notícias do mercado'), h('p', {}, 'As notícias ainda não foram baixadas. Elas aparecem na próxima atualização.')];
@@ -134,6 +146,7 @@ const T = {
       h('dl', { class: 'resumo' }, [['Passam nas regras', ok.length, 'ações'], ['Uma por setor', n, n < 10 ? 'sua meta é de 10 a 15' : 'dentro da sua meta'], ['Entraram', ent.length || 'Nenhuma', ent.join(', ') || (ant ? 'desde ' + dt(ant) : 'primeiro dia')], ['Saíram', sai.length || 'Nenhuma', sai.join(', ') || (ant ? 'desde ' + dt(ant) : 'primeiro dia')]].map(x => h('div', {}, h('dt', {}, x[0]), h('dd', {}, String(x[1]), h('small', {}, x[2]))))),
       h('h2', {}, `Uma por setor: ${n} ${n === 1 ? 'ação' : 'ações'}`), h('p', { class: 'sub' }, 'Clique em uma ação para ver gráficos, regras e fontes.'), tabela(cart.dentro, COL),
       cart.dentro.some(a => a.av.ressalva) ? h('details', { class: 'cartao abre' }, h('summary', {}, 'Por que algumas passam com ressalva'), h('p', {}, cart.dentro.filter(a => a.av.ressalva).map(a => `${a.t} (${motivo(a)})`).join('; ') + `. A nota acima de ${P.tolera} compensa uma única falha em crescimento, queda ou trimestres.`)) : null,
+      oportunidades(),
       n && n < 10 ? h('p', {}, `Você quer de 10 a 15 ativos, mas só ${n} setores têm ação que passa hoje. O Radar não afrouxa as regras para completar. As mais próximas em outros setores estão logo abaixo.`) : null,
       NW?.temas.length ? [h('h2', {}, 'Mais comentado agora'), h('ol', { class: 'lista cartao' }, NW.temas.slice(0, 3).map(n => h('li', {}, fora(n, 'mat'), h('div', { class: 'meta' }, h('span', { class: 'chip az' }, n.n > 1 ? n.n + ' veículos' : '1 veículo'), h('span', {}, `${n.f}, ${ha(n.q)}`))))), h('a', { class: 'bt', href: '#noticias' }, 'Ver todas as notícias')] : null,
       cart.fora.length ? [h('h2', {}, 'Passam, mas repetem risco'), tabela(cart.fora.map(x => x[0]), [COL[0], COL[1], COL[2], COL[3], ['Por que ficou fora', () => 0, a => cart.fora.find(x => x[0].t === a.t)[1], 'e q']])] : null,
