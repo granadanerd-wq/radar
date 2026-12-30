@@ -87,6 +87,21 @@
     }
     return E.map(e => ({ de: p[e.ini][0], ate: p[e.fim][0], preco: p[e.ini][1], ano: p[e.ini + 12] ? (p[e.ini + 12][1] / p[e.ini][1] - 1) * 100 : null, agora: (p.at(-1)[1] / p[e.ini][1] - 1) * 100 }));
   }
+  // Preço justo: P/L de hoje contra o P/L que o mercado costuma pagar pela própria empresa, e projeção conservadora de 4 anos.
+  // É só um sinal a mais: não muda nota, aprovação nem alerta.
+  const JUSTO = { fora: 'Fora da curva', caindo: 'Barata, mas lucro cai', barrada: 'Barata, mas a IA reprovou', abaixo: 'Abaixo do normal', normal: 'Preço normal', acima: 'Acima do normal' };
+  function justo(a, mo, alvo = 20, anos = 4) {
+    const l12 = a.m.lucro12; if (!a.pxm || !(a.pl > 0) || !(a.preco > 0) || !(l12 > 0)) return null;
+    const L = Object.fromEntries(a.anos.map(x => [+x[0].slice(0, 4), x[1]]));
+    // P/L de cada mês = P/L de hoje x (preço do mês / preço de hoje) x (lucro de hoje / último lucro anual já divulgado). Desdobramento não atrapalha: a cotação já vem ajustada
+    const v = a.pxm.map(([d, p]) => { const [y, m] = d.split('-').map(Number), l = L[m >= 4 ? y - 1 : y - 2]; return l > 0 ? a.pl * p / a.preco * l12 / l : null; }).filter(x => x > 0).sort((x, y) => x - y);
+    if (v.length < 60) return null; // menos de 5 anos não mostra o que é normal
+    const q = f => { const i = (v.length - 1) * f, b = Math.floor(i); return v[b] + ((v[b + 1] ?? v[b]) - v[b]) * (i - b); };
+    const tipico = q(.5), baixo = q(.25), g = Math.max(0, Math.min(10, (a.m.cagr ?? 0) / 2)), dif = (a.pl / tipico - 1) * 100;
+    const cons = ((baixo / a.pl * (1 + g / 100) ** anos) ** (1 / anos) - 1) * 100;
+    const id = cons >= alvo ? (!(a.m.cresc12 > 0) ? 'caindo' : mo?.ia?.v === 'reprova' ? 'barrada' : 'fora') : dif <= -10 ? 'abaixo' : dif < 10 ? 'normal' : 'acima';
+    return { id, tipico, baixo, dif, g, cons, preco: a.preco * tipico / a.pl, ia: !!mo?.ia, meses: v.length };
+  }
   const MOMENTO = { oportunidade: 'Possível oportunidade', pendente: 'Falta a checagem da IA', barrada: 'Reprovada na checagem da IA', lateral: 'Lucro cresce pouco', caro: 'Preço à frente do lucro', fora: 'Caiu, mas não passa nas regras', observar: 'Em observação', cuidado: 'Preço e lucro em queda', esticado: 'Preço esticado', normal: 'Sem alerta' };
-  globalThis.Estrategia = { PADRAO, avaliar, carteira, correlacao, momento, alertas, MOMENTO };
+  globalThis.Estrategia = { PADRAO, avaliar, carteira, correlacao, momento, alertas, MOMENTO, justo, JUSTO };
 })();
